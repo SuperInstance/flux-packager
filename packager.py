@@ -73,7 +73,17 @@ class FluxPackage:
     def from_json(cls, data: str) -> 'FluxPackage':
         d = json.loads(data)
         if 'test_vectors' in d:
-            d['test_vectors'] = [TestVector(**tv) if isinstance(tv, dict) else tv for tv in d['test_vectors']]
+            vectors = []
+            for tv in d['test_vectors']:
+                if isinstance(tv, dict):
+                    tv = dict(tv)
+                    for key in ('inputs', 'expected'):
+                        if isinstance(tv.get(key), dict):
+                            tv[key] = {int(k): v for k, v in tv[key].items()}
+                    vectors.append(TestVector(**tv))
+                else:
+                    vectors.append(tv)
+            d['test_vectors'] = vectors
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
     
     @classmethod
